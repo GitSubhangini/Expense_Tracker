@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}"/>
+{% endblock %}
+
+{% block public_content %}
+<div class="auth-body">
+
+  <!-- Left Panel -->
+  <div class="auth-left">
+    <div class="auth-left-content">
+      <div class="auth-brand">
+        <div class="brand-icon">💸</div>
+        ExpenseFlow
+      </div>
+      <h2 class="auth-headline">Welcome<br/>back!</h2>
+      <p class="auth-subline">Sign in to your account and pick up right where you left off.</p>
+
+      <div class="auth-features">
+        <div class="auth-feature-item">
+          <div class="check">✓</div>
+          <span>Secure JWT + session authentication</span>
+        </div>
+        <div class="auth-feature-item">
+          <div class="check">✓</div>
+          <span>All your expense data, always in sync</span>
+        </div>
+        <div class="auth-feature-item">
+          <div class="check">✓</div>
+          <span>Full REST API access with your account</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="auth-right">
+    <div class="auth-form-box fade-in-up">
+      <h2>Sign In</h2>
+      <p class="auth-sub">Don't have an account? <a href="{{ url_for('auth.register') }}">Register free →</a></p>
+
+      <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <div class="form-group">
+          <label class="form-label">Email or Username</label>
+          <div class="input-icon-wrap">
+            <span class="input-icon">✉️</span>
+            <input type="text" name="identifier" class="form-control"
+                   placeholder="you@example.com"
+                   value="{{ identifier or '' }}" required autofocus/>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-icon-wrap" style="position:relative;">
+            <span class="input-icon">🔒</span>
+            <input type="password" name="password" id="passwordInput" class="form-control"
+                   placeholder="••••••••" required/>
+            <button type="button" class="password-toggle">👁️</button>
+          </div>
+        </div>
+
+        <div class="remember-row">
+          <label class="checkbox-label">
+            <input type="checkbox" name="remember_me"/>
+            Remember me for 30 days
+          </label>
+          <a href="{{ url_for('auth.forgot_password') }}" style="font-size:13px;">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;">
+          Sign In →
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <p style="font-size:12px;color:var(--text-muted);margin-top:16px;">
+          By signing in you agree to our Terms of Service and Privacy Policy.
+        </p>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

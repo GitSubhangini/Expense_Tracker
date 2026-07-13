@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Server Error{% endblock %}
+
+{% block content %}
+<div style="min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+  <div style="font-size:80px;margin-bottom:16px">⚠️</div>
+  <h1 style="font-size:72px;font-weight:800;color:var(--danger);margin-bottom:8px">500</h1>
+  <h2 style="font-size:24px;font-weight:700;margin-bottom:12px">Internal Server Error</h2>
+  <p class="text-secondary" style="max-width:380px;margin-bottom:28px">
+    Something went wrong on our end. Our team has been notified and is working on a fix.
+  </p>
+  <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">← Go Home</a>
+</div>
+{% endblock %}
+
+{% block public_content %}
+<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--bg-primary)">
+  <div style="font-size:80px;margin-bottom:16px">⚠️</div>
+  <h1 style="font-size:72px;font-weight:800;color:#ef4444;margin-bottom:8px;font-family:Inter,sans-serif">500</h1>
+  <h2 style="font-size:24px;font-weight:700;margin-bottom:12px;font-family:Inter,sans-serif;color:#f0f0f5">Server Error</h2>
+  <a href="/" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;padding:10px 24px;border-radius:8px;font-family:Inter,sans-serif;font-weight:600;text-decoration:none">← Go Home</a>
+</div>
+{% endblock %}

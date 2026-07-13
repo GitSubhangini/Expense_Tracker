@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="csrf-token" content="{{ csrf_token() }}"/>
+  <meta name="description" content="{% block meta_description %}ExpenseFlow — Enterprise AI-Powered Expense Tracking Platform.{% endblock %}"/>
+  <title>{% block title %}ExpenseFlow{% endblock %} — AI Expense Platform</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/enterprise.css') }}"/>
+  {% block extra_css %}{% endblock %}
+
+  <script>
+    (function(){
+      var t = localStorage.getItem('ef-theme') || '{{ current_user.theme if current_user.is_authenticated else "dark" }}';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body data-server-theme="{{ current_user.theme if current_user.is_authenticated else 'dark' }}">
+
+{% if current_user.is_authenticated %}
+<div class="app-shell">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">💸</div>
+      <span class="logo-text">ExpenseFlow</span>
+      {% if current_user.is_admin %}
+      <span class="badge badge-warning" style="font-size:9px;margin-left:auto">ADMIN</span>
+      {% endif %}
+    </div>
+
+    <nav style="flex:1;overflow-y:auto">
+      <div class="sidebar-section">Overview</div>
+      <a href="{{ url_for('main.dashboard') }}"
+         class="nav-item {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+        <span class="nav-icon">📊</span> Dashboard
+      </a>
+
+      <div class="sidebar-section">Finance</div>
+      <a href="{{ url_for('expenses.index') }}"
+         class="nav-item {% if request.blueprint == 'expenses' %}active{% endif %}">
+        <span class="nav-icon">💳</span> Expenses
+      </a>
+      <a href="{{ url_for('budgets.index') }}"
+         class="nav-item {% if request.blueprint == 'budgets' %}active{% endif %}">
+        <span class="nav-icon">🎯</span> Budget Planner
+      </a>
+      <a href="{{ url_for('reports.index') }}"
+         class="nav-item {% if request.blueprint == 'reports' %}active{% endif %}">
+        <span class="nav-icon">📄</span> Reports
+      </a>
+
+      <div class="sidebar-section">Insights</div>
+      <a href="{{ url_for('analytics.index') }}"
+         class="nav-item {% if request.blueprint == 'analytics' %}active{% endif %}">
+        <span class="nav-icon">📈</span> Analytics
+      </a>
+      <a href="{{ url_for('analytics.ai_insights') }}"
+         class="nav-item {% if request.endpoint == 'analytics.ai_insights' %}active{% endif %}">
+        <span class="nav-icon">🤖</span> AI Insights
+        <span class="sidebar-badge">NEW</span>
+      </a>
+
+      <div class="sidebar-section">Account</div>
+      <a href="{{ url_for('notifications.index') }}"
+         class="nav-item {% if request.blueprint == 'notifications' %}active{% endif %}">
+        <span class="nav-icon">🔔</span> Notifications
+        {% set uc = unread_notifications() %}
+        {% if uc > 0 %}
+        <span class="notif-badge">{{ uc }}</span>
+        {% endif %}
+      </a>
+      <a href="{{ url_for('profile.index') }}"
+         class="nav-item {% if request.endpoint == 'profile.index' %}active{% endif %}">
+        <span class="nav-icon">👤</span> Profile
+      </a>
+      <a href="{{ url_for('profile.settings') }}"
+         class="nav-item {% if request.endpoint == 'profile.settings' %}active{% endif %}">
+        <span class="nav-icon">⚙️</span> Settings
+      </a>
+
+      {% if current_user.is_admin %}
+      <div class="sidebar-section">Admin</div>
+      <a href="{{ url_for('admin.dashboard') }}"
+         class="nav-item {% if request.blueprint == 'admin' %}active{% endif %}">
+        <span class="nav-icon">🛡️</span> Admin Panel
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-user">
+      <a href="{{ url_for('profile.index') }}" class="sidebar-user-card">
+        <img src="{{ current_user.avatar }}" alt="avatar" class="sidebar-avatar"/>
+        <div class="sidebar-user-info">
+          <div class="name">{{ current_user.display_name }}</div>
+          <div class="role">{{ 'Admin' if current_user.is_admin else 'Member' }}</div>
+        </div>
+      </a>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ── -->
+  <div class="main-content">
+    <header class="topbar">
+      <div class="d-flex align-center gap-12">
+        <button class="mobile-toggle" id="mobileToggle">☰</button>
+        <h1 class="topbar-title">{% block page_title %}Dashboard{% endblock %}</h1>
+      </div>
+
+      <div class="topbar-actions">
+        <!-- Notification Bell -->
+        <a href="{{ url_for('notifications.index') }}" class="topbar-icon-btn" title="Notifications">
+          🔔
+          {% set uc = unread_notifications() %}
+          {% if uc > 0 %}<span class="topbar-badge">{{ uc }}</span>{% endif %}
+        </a>
+
+        <button class="theme-toggle" id="themeToggle" title="Toggle theme">☀️</button>
+
+        <a href="{{ url_for('expenses.add') }}" class="btn btn-primary btn-sm">
+          + Add Expense
+        </a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-secondary btn-sm">Logout</a>
+      </div>
+    </header>
+
+    <main class="page-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+</div>
+
+{% else %}
+<main>{% block public_content %}{% endblock %}</main>
+{% endif %}
+
+<!-- Flash messages → toasts -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+    <span data-flash-message="{{ message }}" data-flash-type="{{ category }}" style="display:none"></span>
+  {% endfor %}
+{% endwith %}
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
+  const tickColor = isDark ? '#9090a8' : '#555570';
+
+  const PALETTE = ['#6366f1','#10b981','#f59e0b','#ef4444','#ec4899','#3b82f6','#a855f7','#6b7280'];
+
+  // Monthly Bar
+  const monthly = {{ monthly | tojson }};
+  new Chart(document.getElementById('monthlyBar'), {
+    type: 'bar',
+    data: {
+      labels: monthly.map(m => m.month_name),
+      datasets: [{
+        label: 'Spending',
+        data: monthly.map(m => m.total),
+        backgroundColor: monthly.map((_, i) => PALETTE[i % PALETTE.length] + 'bb'),
+        borderColor:     monthly.map((_, i) => PALETTE[i % PALETTE.length]),
+        borderWidth: 1, borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' $' + ctx.parsed.y.toFixed(2) } }
+      },
+      scales: {
+        y: { grid: { color: gridColor }, ticks: { color: tickColor, callback: v => '$' + v } },
+        x: { grid: { display: false }, ticks: { color: tickColor } }
+      }
+    }
+  });
+
+  // Category Doughnut
+  const catData = {{ category_data | tojson }};
+  if (catData.length) {
+    new Chart(document.getElementById('categoryPie'), {
+      type: 'doughnut',
+      data: {
+        labels: catData.map(c => c.icon + ' ' + c.name),
+        datasets: [{
+          data: catData.map(c => c.total),
+          backgroundColor: catData.map((c, i) => c.color || PALETTE[i % PALETTE.length]),
+          borderWidth: 3, borderColor: isDark ? '#16161f' : '#ffffff',
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: '65%',
+        plugins: {
+          legend: { position: 'right', labels: { color: tickColor, padding: 14, font: { size: 12 } } },
+          tooltip: { callbacks: { label: ctx => ' $' + ctx.parsed.toFixed(2) + ' (' + catData[ctx.dataIndex].percentage + '%)' } }
+        }
+      }
+    });
+  }
+
+  // Weekly Bar
+  const weekly = {{ weekly | tojson }};
+  if (weekly.length) {
+    new Chart(document.getElementById('weeklyBar'), {
+      type: 'bar',
+      data: {
+        labels: weekly.map(w => w.week),
+        datasets: [{
+          label: 'Weekly',
+          data: weekly.map(w => w.total),
+          backgroundColor: '#6366f1aa', borderColor: '#6366f1', borderRadius: 6, borderWidth: 1,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { grid: { color: gridColor }, ticks: { color: tickColor, callback: v => '$' + v } },
+          x: { grid: { display: false }, ticks: { color: tickColor } }
+        }
+      }
+    });
+  }
+
+  // Trend Line
+  const trend = {{ trend | tojson }};
+  if (trend.length) {
+    new Chart(document.getElementById('trendLine'), {
+      type: 'line',
+      data: {
+        labels: trend.map(t => t.label),
+        datasets: [{
+          label: 'Spending',
+          data: trend.map(t => t.total),
+          borderColor: '#6366f1',
+          backgroundColor: 'rgba(99,102,241,0.08)',
+          pointBackgroundColor: '#6366f1',
+          borderWidth: 2, fill: true, tension: 0.4, pointRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { grid: { color: gridColor }, ticks: { color: tickColor, callback: v => '$' + v } },
+          x: { grid: { display: false }, ticks: { color: tickColor } }
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<!-- Year / Month Picker -->
+<form method="GET" style="display:flex;gap:10px;align-items:center;margin-bottom:24px">
+  <select name="year" class="form-control form-control-sm" style="width:auto" onchange="this.form.submit()">
+    {% for y in range(now.year, now.year - 5, -1) %}
+    <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+    {% endfor %}
+  </select>
+  <select name="month" class="form-control form-control-sm" style="width:auto" onchange="this.form.submit()">
+    {% for m, name in [(1,'January'),(2,'February'),(3,'March'),(4,'April'),(5,'May'),(6,'June'),
+                       (7,'July'),(8,'August'),(9,'September'),(10,'October'),(11,'November'),(12,'December')] %}
+    <option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>{{ name }}</option>
+    {% endfor %}
+  </select>
+  <span class="text-muted fs-13">Showing data for {{ selected_year }}</span>
+</form>
+
+<!-- Charts Grid -->
+<div class="d-grid gap-20 mb-20" style="grid-template-columns:3fr 2fr">
+  <div class="card">
+    <div class="card-header"><span class="card-title">📊 Monthly Spending — {{ selected_year }}</span></div>
+    <div class="card-body" style="height:280px"><canvas id="monthlyBar"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">🍩 By Category — {{ selected_month }}/{{ selected_year }}</span></div>
+    <div class="card-body" style="height:280px">
+      {% if category_data %}
+      <canvas id="categoryPie"></canvas>
+      {% else %}
+      <div class="empty-state" style="padding:40px">
+        <div class="empty-icon">📊</div>
+        <p>No data for this period</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="d-grid gap-20 mb-20" style="grid-template-columns:1fr 1fr">
+  <div class="card">
+    <div class="card-header"><span class="card-title">📅 Weekly Breakdown</span></div>
+    <div class="card-body" style="height:220px">
+      {% if weekly %}
+      <canvas id="weeklyBar"></canvas>
+      {% else %}
+      <div class="empty-state" style="padding:30px"><div class="empty-icon">📅</div><p>No data</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">📈 6-Month Trend</span></div>
+    <div class="card-body" style="height:220px">
+      {% if trend %}
+      <canvas id="trendLine"></canvas>
+      {% else %}
+      <div class="empty-state" style="padding:30px"><div class="empty-icon">📈</div><p>Not enough data</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Category Breakdown Table -->
+{% if category_data %}
+<div class="card">
+  <div class="card-header"><span class="card-title">📋 Category Details — {{ selected_month }}/{{ selected_year }}</span></div>
+  <div class="table-wrapper" style="border:none">
+    <table>
+      <thead>
+        <tr><th>Category</th><th>Amount</th><th>Share</th><th style="width:180px">Progress</th></tr>
+      </thead>
+      <tbody>
+        {% for c in category_data %}
+        <tr>
+          <td>
+            <span class="cat-chip" style="background:{{ c.color }}22;color:{{ c.color }}">
+              {{ c.icon }} {{ c.name }}
+            </span>
+          </td>
+          <td class="fw-700">{{ c.total | currency(current_user.currency_symbol) }}</td>
+          <td><span class="badge badge-muted">{{ c.percentage }}%</span></td>
+          <td>
+            <div class="progress-bar-wrap">
+              <div class="progress-bar-fill" style="width:{{ c.percentage }}%;background:{{ c.color }}"></div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

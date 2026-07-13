@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}AI Insights{% endblock %}
+{% block page_title %}🤖 AI Financial Insights{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // Animate health ring
+  const pct  = {{ health.score }};
+  const circ = 283;
+  const fill = document.getElementById('healthRingFill');
+  if (fill) {
+    fill.style.stroke = '{{ health.color }}';
+    setTimeout(() => {
+      fill.style.strokeDashoffset = circ - (circ * pct / 100);
+    }, 200);
+  }
+  const num = document.getElementById('healthNum');
+  if (num) {
+    let c = 0;
+    const step = pct / 60;
+    const t = setInterval(() => {
+      c = Math.min(c + step, pct);
+      num.textContent = Math.round(c);
+      if (c >= pct) clearInterval(t);
+    }, 16);
+  }
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="d-grid gap-20" style="grid-template-columns: 1fr 2fr">
+
+  <!-- Health Score -->
+  <div class="card fade-in-up">
+    <div class="card-header">
+      <span class="card-title">❤️ Financial Health Score</span>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column;align-items:center;padding:32px 20px;">
+      <div class="health-ring-wrap">
+        <svg class="health-ring-svg" width="130" height="130" viewBox="0 0 100 100">
+          <circle class="health-ring-bg" cx="50" cy="50" r="45"/>
+          <circle class="health-ring-fill" id="healthRingFill" cx="50" cy="50" r="45"
+                  stroke="{{ health.color }}" stroke-dasharray="283" stroke-dashoffset="283"/>
+        </svg>
+        <div class="health-score-label" style="margin-top:-120px;position:relative;text-align:center">
+          <div class="health-score-num" style="color:{{ health.color }}" id="healthNum">0</div>
+          <div class="health-score-grade">{{ health.grade }} — {{ health.label }}</div>
+        </div>
+      </div>
+
+      <div style="width:100%;margin-top:80px">
+        {% set breakdown_labels = {
+          'budget_adherence': '📊 Budget Adherence',
+          'consistency': '🔄 Consistency',
+          'diversity': '🌈 Diversity',
+          'savings_trend': '💰 Savings Trend'
+        } %}
+        {% for key, pts in health.breakdown.items() %}
+        <div style="margin-bottom:14px">
+          <div class="d-flex align-center justify-between" style="margin-bottom:4px">
+            <span class="fs-13 text-secondary">{{ breakdown_labels.get(key, key) }}</span>
+            <span class="fw-600 fs-13">{{ pts }} pts</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill"
+                 style="width:{{ (pts / [40,20,20,20][loop.index0]) * 100 }}%;
+                        background:{{ health.color }}"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Patterns + Tips -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+
+    <!-- Spending Patterns -->
+    <div class="card fade-in-up" style="animation-delay:100ms">
+      <div class="card-header">
+        <span class="card-title">📡 Detected Patterns</span>
+        <span class="badge badge-info fs-11">AI Generated</span>
+      </div>
+      <div class="card-body">
+        {% if patterns %}
+          {% for p in patterns %}
+          <div class="pattern-card" style="animation-delay:{{ loop.index0 * 60 }}ms">
+            <div class="pattern-icon" style="background:{{ p.color }}18">
+              {{ p.icon }}
+            </div>
+            <div class="pattern-info">
+              <div class="pattern-title">{{ p.title }}</div>
+              <div class="pattern-msg">{{ p.message }}</div>
+            </div>
+            <div>
+              {% if p.severity == 'warning' %}
+              <span class="badge badge-warning">Alert</span>
+              {% elif p.severity == 'success' %}
+              <span class="badge badge-success">Good</span>
+              {% else %}
+              <span class="badge badge-muted">Info</span>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state" style="padding:40px">
+            <div class="empty-icon">🤖</div>
+            <h3>Not enough data</h3>
+            <p>Add more expenses to unlock AI spending pattern detection.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Savings Tips -->
+    <div class="card fade-in-up" style="animation-delay:200ms">
+      <div class="card-header">
+        <span class="card-title">💡 Smart Savings Tips</span>
+      </div>
+      <div class="card-body">
+        <div class="tip-grid">
+          {% for tip in tips %}
+          <div class="tip-card" style="animation-delay:{{ loop.index0 * 80 }}ms">
+            <div class="tip-icon">{{ tip.icon }}</div>
+            <div class="tip-title">{{ tip.title }}</div>
+            <div class="tip-text">{{ tip.tip }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Budget Recommendations -->
+{% if recs %}
+<div class="card fade-in-up mt-20" style="animation-delay:300ms;margin-top:20px">
+  <div class="card-header">
+    <span class="card-title">🎯 AI Budget Recommendations</span>
+    <span class="badge badge-accent fs-11">Based on 3-month average</span>
+  </div>
+  <div class="card-body">
+    {% for r in recs %}
+    <div class="rec-card">
+      <div class="rec-cat">
+        <div class="rec-icon">{{ r.category_icon }}</div>
+        <div>
+          <div class="rec-name">{{ r.category_name }}</div>
+          <div class="rec-avg">3-month avg: ${{ "%.2f" | format(r.avg_3m) }}</div>
+        </div>
+      </div>
+      <span class="rec-arrow">→</span>
+      <div class="rec-suggested">
+        <div class="rec-suggested-amount">${{ "%.2f" | format(r.recommended) }}</div>
+        <div class="rec-suggested-label">Suggested budget</div>
+      </div>
+      {% if r.current_budget %}
+      <div style="text-align:right;margin-left:12px">
+        <div class="fs-13 fw-600">${{ "%.2f" | format(r.current_budget) }}</div>
+        <div class="fs-11 text-muted">Current</div>
+      </div>
+      {% endif %}
+      <a href="{{ url_for('budgets.index') }}" class="btn btn-secondary btn-sm" style="margin-left:8px">
+        Set Budget
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

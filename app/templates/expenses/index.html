@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Expenses{% endblock %}
+{% block page_title %}Expenses{% endblock %}
+
+{% block content %}
+<!-- Filter Bar -->
+<form method="GET" action="{{ url_for('expenses.index') }}" id="filterForm">
+  <div class="filter-bar">
+    <div class="search-input-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" name="q" class="form-control" placeholder="Search expenses…"
+             value="{{ search }}" id="searchInput"/>
+    </div>
+
+    <select name="category" class="form-control form-control-sm" style="width:auto" data-auto-submit>
+      <option value="">All Categories</option>
+      {% for cat in categories %}
+      <option value="{{ cat.id }}" {% if selected_category == cat.id %}selected{% endif %}>
+        {{ cat.icon }} {{ cat.name }}
+      </option>
+      {% endfor %}
+    </select>
+
+    <input type="date" name="start" class="form-control form-control-sm" style="width:auto"
+           value="{{ start_date }}" placeholder="From" title="Start date"/>
+    <input type="date" name="end" class="form-control form-control-sm" style="width:auto"
+           value="{{ end_date }}" placeholder="To" title="End date"/>
+
+    <select name="payment" class="form-control form-control-sm" style="width:auto" data-auto-submit>
+      <option value="">All Payment</option>
+      <option value="cash"   {% if payment == 'cash' %}selected{% endif %}>💵 Cash</option>
+      <option value="card"   {% if payment == 'card' %}selected{% endif %}>💳 Card</option>
+      <option value="online" {% if payment == 'online' %}selected{% endif %}>🌐 Online</option>
+      <option value="upi"    {% if payment == 'upi' %}selected{% endif %}>📱 UPI</option>
+    </select>
+
+    <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+    <a href="{{ url_for('expenses.index') }}" class="btn btn-secondary btn-sm">Reset</a>
+
+    <div style="margin-left:auto;display:flex;gap:8px">
+      <a href="{{ url_for('expenses.export_csv') }}" class="btn btn-secondary btn-sm">⬇ CSV</a>
+      <a href="{{ url_for('expenses.add') }}" class="btn btn-primary btn-sm">+ Add Expense</a>
+    </div>
+  </div>
+</form>
+
+<!-- Expenses Table -->
+{% if expenses %}
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>
+          <a href="?sort=title&dir={% if sort_by=='title' and sort_dir=='asc' %}desc{% else %}asc{% endif %}&q={{ search }}"
+             style="color:inherit;text-decoration:none">
+            Expense {% if sort_by=='title' %}{{ '▲' if sort_dir=='asc' else '▼' }}{% endif %}
+          </a>
+        </th>
+        <th>Category</th>
+        <th>
+          <a href="?sort=date&dir={% if sort_by=='date' and sort_dir=='asc' %}desc{% else %}asc{% endif %}&q={{ search }}"
+             style="color:inherit;text-decoration:none">
+            Date {% if sort_by=='date' %}{{ '▲' if sort_dir=='asc' else '▼' }}{% endif %}
+          </a>
+        </th>
+        <th>Payment</th>
+        <th>
+          <a href="?sort=amount&dir={% if sort_by=='amount' and sort_dir=='asc' %}desc{% else %}asc{% endif %}&q={{ search }}"
+             style="color:inherit;text-decoration:none;text-align:right;display:block">
+            Amount {% if sort_by=='amount' %}{{ '▲' if sort_dir=='asc' else '▼' }}{% endif %}
+          </a>
+        </th>
+        <th style="width:100px">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in expenses %}
+      <tr class="fade-in-up" style="animation-delay:{{ loop.index0 * 30 }}ms">
+        <td>
+          <div class="fw-600">{{ e.title }}</div>
+          {% if e.notes %}<div class="fs-12 text-muted">{{ e.notes[:50] }}{% if e.notes|length > 50 %}…{% endif %}</div>{% endif %}
+          {% if e.is_recurring %}<span class="badge badge-info" style="margin-top:4px">🔄 Recurring</span>{% endif %}
+        </td>
+        <td>
+          {% if e.category %}
+          <span class="cat-chip" style="background:{{ e.category.color }}22;color:{{ e.category.color }}">
+            {{ e.category.icon }} {{ e.category.name }}
+          </span>
+          {% endif %}
+        </td>
+        <td class="text-secondary fs-13">{{ e.date | short_date }}</td>
+        <td>
+          <span class="badge badge-muted">
+            {% if e.payment_method == 'cash' %}💵
+            {% elif e.payment_method == 'card' %}💳
+            {% elif e.payment_method == 'online' %}🌐
+            {% elif e.payment_method == 'upi' %}📱
+            {% else %}💸
+            {% endif %}
+            {{ e.payment_method | capitalize if e.payment_method else '—' }}
+          </span>
+        </td>
+        <td style="text-align:right" class="fw-700">
+          {{ e.amount | currency(current_user.currency_symbol) }}
+        </td>
+        <td>
+          <div class="d-flex gap-8">
+            <a href="{{ url_for('expenses.edit', expense_id=e.id) }}"
+               class="btn btn-secondary btn-icon btn-sm" title="Edit">✏️</a>
+            <form method="POST"
+                  action="{{ url_for('expenses.delete', expense_id=e.id) }}"
+                  id="del-{{ e.id }}" style="display:inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button type="button" class="btn btn-danger btn-icon btn-sm"
+                      onclick="confirmDelete('del-{{ e.id }}', '{{ e.title }}')"
+                      title="Delete">🗑️</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Pagination -->
+{% if pagination.pages > 1 %}
+<div class="d-flex align-center justify-between" style="margin-top:20px">
+  <span class="text-muted fs-13">
+    Showing {{ (pagination.page - 1) * pagination.per_page + 1 }}–{{ [pagination.page * pagination.per_page, pagination.total] | min }}
+    of {{ pagination.total }} expenses
+  </span>
+  <div class="pagination">
+    <a href="?page={{ pagination.prev_num }}&q={{ search }}&category={{ selected_category or '' }}&sort={{ sort_by }}&dir={{ sort_dir }}"
+       class="page-btn {% if not pagination.has_prev %}disabled{% endif %}">‹</a>
+    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if p %}
+      <a href="?page={{ p }}&q={{ search }}&category={{ selected_category or '' }}&sort={{ sort_by }}&dir={{ sort_dir }}"
+         class="page-btn {% if p == pagination.page %}active{% endif %}">{{ p }}</a>
+      {% else %}
+      <span class="page-btn disabled">…</span>
+      {% endif %}
+    {% endfor %}
+    <a href="?page={{ pagination.next_num }}&q={{ search }}&category={{ selected_category or '' }}&sort={{ sort_by }}&dir={{ sort_dir }}"
+       class="page-btn {% if not pagination.has_next %}disabled{% endif %}">›</a>
+  </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state card" style="min-height:300px">
+  <div class="empty-icon">💸</div>
+  <h3>No expenses found</h3>
+  <p>{% if search or selected_category %}Try clearing your filters.{% else %}Add your first expense to get started!{% endif %}</p>
+  {% if not search and not selected_category %}
+  <a href="{{ url_for('expenses.add') }}" class="btn btn-primary">+ Add Expense</a>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block page_title %}Profile{% endblock %}
+
+{% block content %}
+<div class="d-grid gap-20" style="grid-template-columns:1fr 2fr">
+
+  <!-- Avatar Card -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="card">
+      <div class="card-body" style="text-align:center;padding:28px">
+        <img src="{{ current_user.avatar }}" alt="avatar"
+             style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--accent-light);margin-bottom:16px"/>
+        <h3 class="fw-700" style="font-size:18px;margin-bottom:4px">{{ current_user.display_name }}</h3>
+        <p class="text-muted fs-13">@{{ current_user.username }}</p>
+        {% if current_user.bio %}
+        <p class="fs-13 text-secondary" style="margin-top:10px">{{ current_user.bio }}</p>
+        {% endif %}
+        <div style="display:flex;justify-content:center;gap:8px;margin-top:16px">
+          <span class="badge badge-accent">{{ current_user.currency }} {{ current_user.currency_symbol }}</span>
+          <span class="badge badge-success">Active</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">📋 Recent Activity</span></div>
+      <div style="max-height:280px;overflow-y:auto">
+        {% for log in logs %}
+        <div style="padding:10px 16px;border-bottom:1px solid var(--border)">
+          <div class="fw-600 fs-13">{{ log.action }}</div>
+          <div class="text-muted fs-12">{{ log.description }}</div>
+          <div class="text-muted fs-12" style="margin-top:2px">{{ log.created_at | short_date }}</div>
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:30px">
+          <div class="empty-icon">📋</div>
+          <p>No activity yet</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Form -->
+  <div class="card fade-in-up">
+    <div class="card-header"><span class="card-title">✏️ Edit Profile</span></div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('profile.update') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <div class="form-group">
+          <label class="form-label">Profile Photo</label>
+          <input type="file" name="avatar" class="form-control" accept="image/*"/>
+          <p class="fs-12 text-muted" style="margin-top:4px">Max 5MB. JPG, PNG, WebP accepted.</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" name="full_name" class="form-control"
+                 value="{{ current_user.full_name or '' }}" maxlength="100"/>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Bio</label>
+          <textarea name="bio" class="form-control" rows="3" maxlength="500"
+                    placeholder="Tell us about yourself…">{{ current_user.bio or '' }}</textarea>
+        </div>
+
+        <div class="d-grid gap-16" style="grid-template-columns:1fr 1fr">
+          <div class="form-group">
+            <label class="form-label">Currency</label>
+            <select name="currency" class="form-control">
+              {% for code, symbol in [('USD','$'),('EUR','€'),('GBP','£'),('INR','₹'),('JPY','¥'),('CAD','CA$'),('AUD','A$')] %}
+              <option value="{{ code }}" {% if current_user.currency == code %}selected{% endif %}>
+                {{ symbol }} {{ code }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Monthly Budget</label>
+            <input type="number" name="monthly_budget" class="form-control"
+                   value="{{ current_user.monthly_budget or 0 }}" step="0.01" min="0"/>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+          ✅ Save Profile
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

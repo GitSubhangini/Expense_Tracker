@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Budget Planner{% endblock %}
+{% block page_title %}🎯 Budget Planner{% endblock %}
+
+{% block content %}
+<!-- Overall Usage -->
+<div class="d-grid gap-20 mb-28" style="grid-template-columns:repeat(3,1fr)">
+  <div class="stat-card" style="--card-color:#6366f1">
+    <div class="stat-icon" style="background:rgba(99,102,241,0.1)">🎯</div>
+    <div class="stat-label">Total Budget</div>
+    <div class="stat-value">{{ current_user.currency_symbol }}{{ "%.2f" | format(usage.total_budget) }}</div>
+  </div>
+  <div class="stat-card" style="--card-color:{% if usage.pct >= 90 %}#ef4444{% elif usage.pct >= 70 %}#f59e0b{% else %}#10b981{% endif %}">
+    <div class="stat-icon" style="background:rgba(16,185,129,0.1)">💸</div>
+    <div class="stat-label">Spent This Month</div>
+    <div class="stat-value">{{ current_user.currency_symbol }}{{ "%.2f" | format(usage.total_spent) }}</div>
+    <div class="stat-sub" style="flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px;">
+      <div class="progress-bar-wrap" style="width:100%">
+        <div class="progress-bar-fill" style="width:{{ usage.pct }}%;background:{% if usage.pct >= 90 %}linear-gradient(90deg,#ef4444,#f97316){% elif usage.pct >= 70 %}linear-gradient(90deg,#f59e0b,#f97316){% else %}linear-gradient(90deg,#10b981,#6366f1){% endif %}"></div>
+      </div>
+      <span class="text-muted fs-12">{{ usage.pct }}% used</span>
+    </div>
+  </div>
+  <div class="stat-card" style="--card-color:#10b981">
+    <div class="stat-icon" style="background:rgba(16,185,129,0.1)">💰</div>
+    <div class="stat-label">Remaining</div>
+    <div class="stat-value">{{ current_user.currency_symbol }}{{ "%.2f" | format(usage.remaining) }}</div>
+  </div>
+</div>
+
+<div class="d-grid gap-20" style="grid-template-columns: 2fr 1fr">
+
+  <!-- Budget List -->
+  <div>
+    <!-- Month Picker -->
+    <form method="GET" style="display:flex;gap:10px;align-items:center;margin-bottom:20px">
+      <select name="year" class="form-control form-control-sm" style="width:auto" onchange="this.form.submit()">
+        {% for y in range(now.year, now.year - 3, -1) %}
+        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+      <select name="month" class="form-control form-control-sm" style="width:auto" onchange="this.form.submit()">
+        {% for m, name in [(1,'Jan'),(2,'Feb'),(3,'Mar'),(4,'Apr'),(5,'May'),(6,'Jun'),
+                           (7,'Jul'),(8,'Aug'),(9,'Sep'),(10,'Oct'),(11,'Nov'),(12,'Dec')] %}
+        <option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+      <span class="text-muted fs-13">Budgets for {{ selected_month }}/{{ selected_year }}</span>
+    </form>
+
+    {% if budgets %}
+      {% for b in budgets %}
+      <div class="budget-item">
+        <div class="budget-top">
+          <div class="budget-cat">
+            <div class="budget-cat-icon" style="background:{{ b.category.color }}22">
+              {{ b.category.icon }}
+            </div>
+            <div>
+              <div class="fw-600">{{ b.category.name }}</div>
+              <div class="fs-12 text-muted">{{ b.pct }}% used</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="budget-amounts">
+              <div class="budget-spent" style="color:{% if b.status == 'danger' %}#ef4444{% elif b.status == 'warning' %}#f59e0b{% else %}var(--text-primary){% endif %}">
+                ${{ "%.2f" | format(b.spent) }}
+              </div>
+              <div>of ${{ "%.2f" | format(b.limit) }}</div>
+            </div>
+            <form method="POST" action="{{ url_for('budgets.delete_budget', budget_id=b.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button type="submit" class="btn btn-danger btn-icon btn-sm" title="Remove budget">🗑️</button>
+            </form>
+          </div>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" style="width:{{ b.pct }}%;background:{% if b.status == 'danger' %}linear-gradient(90deg,#ef4444,#f97316){% elif b.status == 'warning' %}linear-gradient(90deg,#f59e0b,#f97316){% else %}linear-gradient(90deg,{{ b.category.color }},#6366f1){% endif %}"></div>
+        </div>
+        {% if b.status != 'success' %}
+        <div class="fs-12" style="margin-top:8px;color:{% if b.status == 'danger' %}#ef4444{% else %}#f59e0b{% endif %}">
+          {% if b.status == 'danger' %}⚠️ Budget almost exhausted!{% else %}⚡ Approaching limit — ${{ "%.2f" | format(b.remaining) }} left{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state card" style="min-height:200px">
+        <div class="empty-icon">🎯</div>
+        <h3>No budgets set</h3>
+        <p>Set category budgets to track your spending limits.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Right: Set Budget Form + AI Recs -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="card">
+      <div class="card-header"><span class="card-title">➕ Set Budget</span></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('budgets.set_budget') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <input type="hidden" name="year"  value="{{ selected_year }}"/>
+          <input type="hidden" name="month" value="{{ selected_month }}"/>
+
+          <div class="form-group">
+            <label class="form-label">Category <span style="color:var(--danger)">*</span></label>
+            <select name="category_id" class="form-control" required>
+              <option value="">— Select —</option>
+              {% for cat in categories %}
+              <option value="{{ cat.id }}">{{ cat.icon }} {{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Monthly Limit ({{ current_user.currency_symbol }}) <span style="color:var(--danger)">*</span></label>
+            <input type="number" name="amount" class="form-control"
+                   placeholder="e.g. 500" step="0.01" min="1" required/>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">
+            🎯 Save Budget
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- AI Recommendations -->
+    {% if recs %}
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🤖 AI Suggestions</span>
+        <span class="badge badge-info fs-11">Auto</span>
+      </div>
+      <div class="card-body" style="padding-top:8px">
+        {% for r in recs[:3] %}
+        <div class="rec-card" style="margin-bottom:8px;padding:10px 12px">
+          <div class="rec-cat">
+            <span class="rec-icon">{{ r.category_icon }}</span>
+            <div>
+              <div class="fw-600 fs-13">{{ r.category_name }}</div>
+              <div class="fs-11 text-muted">avg ${{ "%.2f" | format(r.avg_3m) }}/mo</div>
+            </div>
+          </div>
+          <div class="rec-suggested">
+            <div style="font-size:15px;font-weight:700;color:var(--success)">${{ "%.2f" | format(r.recommended) }}</div>
+            <div class="fs-10 text-muted">Suggested</div>
+          </div>
+        </div>
+        {% endfor %}
+        <a href="{{ url_for('analytics.ai_insights') }}" class="btn btn-secondary btn-sm" style="width:100%;justify-content:center;margin-top:8px">
+          View All AI Insights →
+        </a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

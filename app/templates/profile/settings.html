@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div style="max-width:700px">
+
+  <!-- Theme -->
+  <div class="card mb-20 fade-in-up">
+    <div class="card-header"><span class="card-title">🎨 Appearance</span></div>
+    <div class="card-body">
+      <label class="form-label">Theme</label>
+      <div class="d-flex gap-12" style="margin-top:8px">
+        <button onclick="setTheme('dark')" class="btn btn-secondary" id="btnDark">🌙 Dark</button>
+        <button onclick="setTheme('light')" class="btn btn-secondary" id="btnLight">☀️ Light</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Password Change -->
+  <div class="card mb-20">
+    <div class="card-header"><span class="card-title">🔒 Change Password</span></div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('profile.change_password') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="form-group">
+          <label class="form-label">Current Password</label>
+          <input type="password" name="current_password" class="form-control" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password (min 8 chars)</label>
+          <input type="password" name="new_password" class="form-control" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm New Password</label>
+          <input type="password" name="confirm_password" class="form-control" required/>
+        </div>
+        <button type="submit" class="btn btn-primary">🔒 Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- API Info -->
+  <div class="card mb-20">
+    <div class="card-header"><span class="card-title">🔌 REST API</span></div>
+    <div class="card-body">
+      <p class="text-secondary fs-13 mb-12">
+        ExpenseFlow provides a full REST API. Use the endpoints below with JWT authentication.
+      </p>
+      <div style="background:var(--bg-secondary);border-radius:var(--radius-sm);padding:14px;font-family:monospace;font-size:13px;line-height:1.8">
+        <div><span style="color:var(--success)">POST</span> <span style="color:var(--text-secondary)">/api/v1/auth/login</span></div>
+        <div><span style="color:var(--success)">POST</span> <span style="color:var(--text-secondary)">/api/v1/auth/register</span></div>
+        <div><span style="color:var(--info)">GET </span> <span style="color:var(--text-secondary)">/api/v1/expenses</span></div>
+        <div><span style="color:var(--success)">POST</span> <span style="color:var(--text-secondary)">/api/v1/expenses</span></div>
+        <div><span style="color:var(--warning)">PUT </span> <span style="color:var(--text-secondary)">/api/v1/expenses/&lt;id&gt;</span></div>
+        <div><span style="color:var(--danger)">DEL </span> <span style="color:var(--text-secondary)">/api/v1/expenses/&lt;id&gt;</span></div>
+        <div><span style="color:var(--info)">GET </span> <span style="color:var(--text-secondary)">/api/v1/analytics/dashboard</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Danger Zone -->
+  <div class="card" style="border-color:rgba(239,68,68,0.3)">
+    <div class="card-header" style="border-color:rgba(239,68,68,0.2)">
+      <span class="card-title text-danger">⚠️ Danger Zone</span>
+    </div>
+    <div class="card-body">
+      <p class="text-secondary fs-13 mb-16">Once you delete your account, there is no going back. Please be certain.</p>
+      <button class="btn btn-danger" onclick="alert('Account deletion requires email confirmation. Feature coming soon.')">
+        🗑️ Delete My Account
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('ef-theme', theme);
+  fetch('/profile/theme', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+    body: JSON.stringify({ theme }),
+  });
+  Toast.show('Theme changed to ' + theme + ' mode!', 'success');
+}
+</script>
+{% endblock %}

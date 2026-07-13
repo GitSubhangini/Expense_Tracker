@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+
+{% block extra_css %}
+<style>
+  .notif-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .notif-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 16px 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: background 0.2s, transform 0.15s;
+    position: relative;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
+  .notif-item:hover { background: var(--surface-hover); transform: translateX(3px); }
+  .notif-item.unread { border-left: 3px solid var(--primary); background: rgba(99,102,241,0.05); }
+  .notif-item.unread .notif-title { color: var(--text-primary); font-weight: 600; }
+
+  .notif-icon-wrap {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .notif-icon-wrap.info    { background: rgba(99,102,241,0.15); }
+  .notif-icon-wrap.success { background: rgba(16,185,129,0.15); }
+  .notif-icon-wrap.warning { background: rgba(245,158,11,0.15); }
+  .notif-icon-wrap.danger  { background: rgba(239,68,68,0.15); }
+  .notif-icon-wrap.ai      { background: rgba(168,85,247,0.15); }
+
+  .notif-body { flex: 1; min-width: 0; }
+  .notif-title { font-size: 14px; color: var(--text-secondary); margin-bottom: 3px; }
+  .notif-message { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+  .notif-meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .notif-time { font-size: 11px; color: var(--text-muted); }
+
+  .notif-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--primary); flex-shrink: 0; margin-top: 6px;
+  }
+  .notif-item.read .notif-dot { visibility: hidden; }
+
+  .type-badge {
+    font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .type-badge.info    { background: rgba(99,102,241,0.15); color: #818cf8; }
+  .type-badge.success { background: rgba(16,185,129,0.15); color: #34d399; }
+  .type-badge.warning { background: rgba(245,158,11,0.15); color: #fbbf24; }
+  .type-badge.danger  { background: rgba(239,68,68,0.15); color: #f87171; }
+  .type-badge.ai      { background: rgba(168,85,247,0.15); color: #c084fc; }
+
+  .notif-header-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+  }
+  .unread-count-pill {
+    background: rgba(99,102,241,0.15); color: #818cf8;
+    padding: 4px 12px; border-radius: 99px; font-size: 13px; font-weight: 600;
+  }
+  .empty-notif {
+    text-align: center; padding: 80px 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .empty-notif .bell { font-size: 56px; opacity: 0.3; }
+  .empty-notif h3 { font-size: 18px; color: var(--text-secondary); }
+  .empty-notif p { font-size: 14px; color: var(--text-muted); }
+
+  .tab-row { display: flex; gap: 6px; margin-bottom: 20px; }
+  .tab-btn {
+    padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    border: 1px solid var(--border); background: transparent; color: var(--text-secondary);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .tab-btn.active, .tab-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="notif-header-bar">
+  <div style="display:flex;align-items:center;gap:10px">
+    <span style="font-size:22px">🔔</span>
+    <h2 style="margin:0;font-size:20px;font-weight:700">Notifications</h2>
+    {% if unread > 0 %}
+    <span class="unread-count-pill">{{ unread }} unread</span>
+    {% endif %}
+  </div>
+
+  <div style="display:flex;gap:10px;align-items:center">
+    {% if unread > 0 %}
+    <form method="POST" action="{{ url_for('notifications.mark_all_read') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <button type="submit" class="btn btn-secondary btn-sm">✓ Mark all read</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Filter tabs -->
+<div class="tab-row" id="notifTabs">
+  <button class="tab-btn active" data-filter="all">All</button>
+  <button class="tab-btn" data-filter="unread">Unread</button>
+  <button class="tab-btn" data-filter="info">Info</button>
+  <button class="tab-btn" data-filter="warning">Alerts</button>
+  <button class="tab-btn" data-filter="success">Success</button>
+  <button class="tab-btn" data-filter="ai">AI</button>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden">
+  {% if notifications %}
+  <div class="notif-list" style="padding:16px" id="notifList">
+    {% for n in notifications %}
+    {% set item_type = n.type or 'info' %}
+    <div class="notif-item {{ 'unread' if not n.is_read else 'read' }}"
+         data-type="{{ item_type }}"
+         data-read="{{ 'true' if n.is_read else 'false' }}"
+         data-id="{{ n.id }}"
+         {% if n.link %}onclick="markAndNav({{ n.id }}, '{{ n.link }}')"{% else %}onclick="markRead({{ n.id }}, this)"{% endif %}>
+
+      <div class="notif-icon-wrap {{ item_type }}">{{ n.icon or '🔔' }}</div>
+
+      <div class="notif-body">
+        <div class="notif-title">{{ n.title }}</div>
+        <div class="notif-message">{{ n.message }}</div>
+        <div class="notif-meta">
+          <span class="type-badge {{ item_type }}">{{ item_type }}</span>
+          <span class="notif-time">
+            {% if n.created_at %}
+              {{ n.created_at.strftime('%b %d, %Y · %I:%M %p') }}
+            {% else %}
+              Just now
+            {% endif %}
+          </span>
+        </div>
+      </div>
+
+      <div class="notif-dot"></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Empty state after filtering -->
+  <div id="filteredEmpty" style="display:none" class="empty-notif">
+    <div class="bell">🔔</div>
+    <h3>No notifications here</h3>
+    <p>Try a different filter.</p>
+  </div>
+
+  {% else %}
+  <div class="empty-notif">
+    <div class="bell">🔔</div>
+    <h3>All caught up!</h3>
+    <p>You have no notifications yet. They'll appear here when something important happens.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+
+async function markRead(id, el) {
+  if (el && !el.classList.contains('read')) {
+    await fetch(`/notifications/${id}/read`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': CSRF, 'Content-Type': 'application/json' }
+    });
+    el.classList.remove('unread');
+    el.classList.add('read');
+    // update badge count
+    const dot = el.querySelector('.notif-dot');
+    if (dot) dot.style.visibility = 'hidden';
+    updateUnreadBadge();
+  }
+}
+
+async function markAndNav(id, link) {
+  await fetch(`/notifications/${id}/read`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': CSRF }
+  });
+  window.location.href = link;
+}
+
+function updateUnreadBadge() {
+  const unreadItems = document.querySelectorAll('.notif-item.unread').length;
+  const pill = document.querySelector('.unread-count-pill');
+  if (pill) {
+    if (unreadItems === 0) pill.remove();
+    else pill.textContent = unreadItems + ' unread';
+  }
+}
+
+// Tab filtering
+const tabs = document.querySelectorAll('.tab-btn');
+const items = document.querySelectorAll('.notif-item');
+const filteredEmpty = document.getElementById('filteredEmpty');
+
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    tabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const filter = tab.dataset.filter;
+    let visible = 0;
+    items.forEach(item => {
+      const typeMatch   = filter === 'all' || item.dataset.type === filter;
+      const unreadMatch = filter === 'unread' ? item.dataset.read === 'false' : true;
+      const show = typeMatch && unreadMatch;
+      item.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    if (filteredEmpty) filteredEmpty.style.display = visible === 0 ? 'flex' : 'none';
+  });
+});
+</script>
+{% endblock %}

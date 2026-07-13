@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // ── Color palette ──
+  const COLORS = ['#6366f1','#10b981','#f59e0b','#ef4444','#ec4899','#3b82f6','#a855f7','#6b7280'];
+
+  // ── Monthly Bar Chart ──
+  const monthlyCtx = document.getElementById('monthlyChart');
+  if (monthlyCtx) {
+    const labels = {{ monthly | map(attribute='month_name') | list | tojson }};
+    const data   = {{ monthly | map(attribute='total') | list | tojson }};
+    new Chart(monthlyCtx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Monthly Spending',
+          data,
+          backgroundColor: 'rgba(99,102,241,0.6)',
+          borderColor: '#6366f1',
+          borderWidth: 1,
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            grid: { color: 'rgba(255,255,255,0.05)' },
+            ticks: { color: '#9090a8', callback: v => '$' + v.toLocaleString() },
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: '#9090a8' },
+          }
+        }
+      }
+    });
+  }
+
+  // ── Category Doughnut ──
+  const catCtx = document.getElementById('categoryChart');
+  if (catCtx) {
+    const catData  = {{ category_data | tojson }};
+    if (catData.length) {
+      new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+          labels: catData.map(c => c.name),
+          datasets: [{
+            data: catData.map(c => c.total),
+            backgroundColor: catData.map((c, i) => c.color || COLORS[i % COLORS.length]),
+            borderWidth: 2,
+            borderColor: 'var(--bg-card)',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '70%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#9090a8', padding: 12, font: { size: 12 } } },
+          }
+        }
+      });
+    }
+  }
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<!-- Stat Cards -->
+<div class="stat-grid mb-28">
+  <div class="stat-card" style="--card-color:#6366f1">
+    <div class="stat-icon" style="background:rgba(99,102,241,0.1)">💰</div>
+    <div class="stat-label">Total This Month</div>
+    <div class="stat-value" data-count="{{ stats.this_month }}" data-prefix="{{ current_user.currency_symbol }}" data-decimals="2">
+      {{ current_user.currency_symbol }}0
+    </div>
+    <div class="stat-sub">
+      {% if stats.mom_change > 0 %}
+        <span class="text-danger">▲ {{ stats.mom_change }}%</span>
+      {% elif stats.mom_change < 0 %}
+        <span class="text-success">▼ {{ stats.mom_change | abs }}%</span>
+      {% else %}
+        <span class="text-muted">— same as last month</span>
+      {% endif %}
+      vs last month
+    </div>
+  </div>
+
+  <div class="stat-card" style="--card-color:#10b981">
+    <div class="stat-icon" style="background:rgba(16,185,129,0.1)">📅</div>
+    <div class="stat-label">This Week</div>
+    <div class="stat-value" data-count="{{ stats.this_week }}" data-prefix="{{ current_user.currency_symbol }}" data-decimals="2">
+      {{ current_user.currency_symbol }}0
+    </div>
+    <div class="stat-sub text-muted">Current week spending</div>
+  </div>
+
+  <div class="stat-card" style="--card-color:#f59e0b">
+    <div class="stat-icon" style="background:rgba(245,158,11,0.1)">🧾</div>
+    <div class="stat-label">Total Expenses</div>
+    <div class="stat-value" data-count="{{ stats.expense_count }}" data-decimals="0">0</div>
+    <div class="stat-sub text-muted">All-time transactions</div>
+  </div>
+
+  <div class="stat-card" style="--card-color:{% if budget > 0 and budget_pct >= 90 %}#ef4444{% elif budget > 0 and budget_pct >= 70 %}#f59e0b{% else %}#6366f1{% endif %}">
+    <div class="stat-icon" style="background:rgba(99,102,241,0.1)">🎯</div>
+    <div class="stat-label">Budget Used</div>
+    <div class="stat-value" data-count="{{ budget_pct }}" data-suffix="%" data-decimals="0">0%</div>
+    <div class="stat-sub" style="flex-direction:column;align-items:flex-start;gap:6px;margin-top:10px;">
+      <div class="progress-bar-wrap" style="width:100%">
+        <div class="progress-bar-fill" style="width:{{ budget_pct }}%;background:{% if budget_pct >= 90 %}linear-gradient(90deg,#ef4444,#f97316){% elif budget_pct >= 70 %}linear-gradient(90deg,#f59e0b,#f97316){% else %}linear-gradient(90deg,#6366f1,#8b5cf6){% endif %}"></div>
+      </div>
+      <span class="text-muted">{{ current_user.currency_symbol }}{{ budget_used | round(2) }} of {{ current_user.currency_symbol }}{{ budget | round(2) }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="d-grid gap-20 mb-28" style="grid-template-columns: 2fr 1fr;">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📊 Monthly Spending — {{ now.year }}</span>
+      <a href="{{ url_for('analytics.index') }}" class="btn btn-secondary btn-sm">View Analytics</a>
+    </div>
+    <div class="card-body" style="height:240px">
+      <canvas id="monthlyChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🍩 Categories</span>
+    </div>
+    <div class="card-body" style="height:240px">
+      {% if category_data %}
+        <canvas id="categoryChart"></canvas>
+      {% else %}
+        <div class="empty-state" style="padding:30px">
+          <div class="empty-icon">📊</div>
+          <p>No data for this month</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Recent Expenses + Top Category -->
+<div class="d-grid gap-20" style="grid-template-columns: 2fr 1fr;">
+
+  <!-- Recent Expenses -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🕐 Recent Expenses</span>
+      <a href="{{ url_for('expenses.index') }}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    {% if recent %}
+    <div class="table-wrapper" style="border:none;border-radius:0 0 var(--radius-lg) var(--radius-lg)">
+      <table>
+        <thead>
+          <tr>
+            <th>Expense</th>
+            <th>Category</th>
+            <th>Date</th>
+            <th style="text-align:right">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in recent %}
+          <tr>
+            <td>
+              <div class="fw-600">{{ e.title }}</div>
+              {% if e.notes %}<div class="fs-12 text-muted">{{ e.notes[:40] }}{% if e.notes|length > 40 %}…{% endif %}</div>{% endif %}
+            </td>
+            <td>
+              {% if e.category %}
+              <span class="cat-chip" style="background:{{ e.category.color }}22;color:{{ e.category.color }}">
+                {{ e.category.icon }} {{ e.category.name }}
+              </span>
+              {% endif %}
+            </td>
+            <td class="text-secondary fs-13">{{ e.date | short_date }}</td>
+            <td style="text-align:right" class="fw-700">
+              {{ e.amount | currency(current_user.currency_symbol) }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">💸</div>
+      <h3>No expenses yet</h3>
+      <p>Start tracking your first expense today!</p>
+      <a href="{{ url_for('expenses.add') }}" class="btn btn-primary">Add First Expense</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Top Category + Quick Add -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+    {% if stats.top_category %}
+    <div class="card">
+      <div class="card-header"><span class="card-title">🏆 Top Category</span></div>
+      <div class="card-body">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <div style="width:44px;height:44px;border-radius:var(--radius-sm);background:{{ stats.top_category.color }}22;display:flex;align-items:center;justify-content:center;font-size:22px">
+            {{ stats.top_category.icon }}
+          </div>
+          <div>
+            <div class="fw-700">{{ stats.top_category.name }}</div>
+            <div class="fs-12 text-muted">{{ stats.top_category.percentage }}% of total</div>
+          </div>
+        </div>
+        <div class="stat-value text-accent">
+          {{ stats.top_category.total | currency(current_user.currency_symbol) }}
+        </div>
+        <div class="progress-bar-wrap" style="margin-top:10px">
+          <div class="progress-bar-fill" style="width:{{ stats.top_category.percentage }}%;background:{{ stats.top_category.color }}"></div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Add -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">⚡ Quick Add</span></div>
+      <div class="card-body">
+        <a href="{{ url_for('expenses.add') }}" class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:8px">
+          + Add Expense
+        </a>
+        <a href="{{ url_for('expenses.export_csv') }}" class="btn btn-secondary" style="width:100%;justify-content:center">
+          ⬇ Export CSV
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}"/>
+{% endblock %}
+
+{% block public_content %}
+<div class="landing-body">
+
+  <!-- Navbar -->
+  <nav class="landing-nav">
+    <div class="nav-logo">
+      <div class="logo-box">💸</div>
+      ExpenseFlow
+    </div>
+    <div class="nav-links">
+      <span id="themeToggle" class="theme-toggle" style="margin-right:8px;cursor:pointer;">☀️</span>
+      <a href="{{ url_for('auth.login') }}" class="nav-link">Log In</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Get Started Free</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero fade-in-up">
+    <div class="hero-glow"></div>
+    <div class="hero-badge">✨ Now with AI-powered insights</div>
+    <h1>Track Every Rupee.<br/><span class="gradient-text">Master Your Money.</span></h1>
+    <p>ExpenseFlow is the modern expense tracker built for individuals and teams who want full financial clarity — beautifully visualized.</p>
+    <div class="hero-cta">
+      <a href="{{ url_for('auth.register') }}" class="btn-hero">Start for Free →</a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-lg">Sign In</a>
+    </div>
+
+    <!-- Dashboard preview mockup -->
+    <div class="hero-preview">
+      <div class="preview-topbar">
+        <div class="preview-dot" style="background:#ef4444"></div>
+        <div class="preview-dot" style="background:#f59e0b"></div>
+        <div class="preview-dot" style="background:#10b981"></div>
+      </div>
+      <div class="preview-stats">
+        <div class="preview-stat-card">
+          <div class="preview-stat-label">Total This Month</div>
+          <div class="preview-stat-value" style="color:#6366f1">$2,847</div>
+        </div>
+        <div class="preview-stat-card">
+          <div class="preview-stat-label">This Week</div>
+          <div class="preview-stat-value" style="color:#10b981">$348</div>
+        </div>
+        <div class="preview-stat-card">
+          <div class="preview-stat-label">Expenses</div>
+          <div class="preview-stat-value">47</div>
+        </div>
+        <div class="preview-stat-card">
+          <div class="preview-stat-label">Budget Left</div>
+          <div class="preview-stat-value" style="color:#f59e0b">$653</div>
+        </div>
+      </div>
+      <div class="preview-chart" id="heroBars">
+        <!-- JS will render bars -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="features-section">
+    <div class="section-header">
+      <div class="section-label">Why ExpenseFlow</div>
+      <h2 class="section-title">Everything you need to manage money</h2>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(99,102,241,0.1)">📊</div>
+        <h3>Visual Analytics</h3>
+        <p>Interactive Chart.js visualizations — pie charts, bar graphs, and monthly trend lines with real-time filtering.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(16,185,129,0.1)">🔒</div>
+        <h3>Bank-grade Security</h3>
+        <p>JWT + bcrypt authentication, CSRF protection, input sanitization, and encrypted sessions — your data is safe.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(245,158,11,0.1)">📱</div>
+        <h3>REST API</h3>
+        <p>Full REST API with JWT auth. Build mobile apps or integrate with any third-party service effortlessly.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(239,68,68,0.1)">💡</div>
+        <h3>Budget Alerts</h3>
+        <p>Set monthly budgets per category. Get visual alerts when you're approaching your spending limits.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(59,130,246,0.1)">📥</div>
+        <h3>CSV Export</h3>
+        <p>Download your complete expense history as CSV for tax filing, accountants, or personal analysis.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(168,85,247,0.1)">🔄</div>
+        <h3>Recurring Expenses</h3>
+        <p>Set up recurring bills and subscriptions. Never miss tracking a monthly payment again.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Banner -->
+  <section style="padding:60px 48px; text-align:center;">
+    <div style="background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.15));border:1px solid rgba(99,102,241,0.3);border-radius:24px;padding:56px 40px;max-width:700px;margin:0 auto;">
+      <h2 style="font-size:32px;font-weight:800;margin-bottom:12px;">Ready to take control?</h2>
+      <p style="color:var(--text-secondary);margin-bottom:28px;font-size:16px;">Join thousands tracking smarter. Free forever, no credit card needed.</p>
+      <a href="{{ url_for('auth.register') }}" class="btn-hero">Create Your Free Account →</a>
+    </div>
+  </section>
+
+  <footer class="landing-footer">
+    <p>© {{ current_year() }} ExpenseFlow. Built with ❤️ using Flask &amp; Python.</p>
+  </footer>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Animated bars in hero preview
+document.addEventListener('DOMContentLoaded', () => {
+  const container = document.getElementById('heroBars');
+  const data = [45,70,55,90,65,80,40,95,60,75,85,50];
+  const colors = ['#6366f1','#8b5cf6','#ec4899','#f97316','#10b981','#3b82f6',
+                   '#6366f1','#8b5cf6','#ec4899','#f97316','#10b981','#3b82f6'];
+  data.forEach((v, i) => {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.cssText = `height:0;background:${colors[i]};opacity:0.8;border-radius:4px 4px 0 0;flex:1;transition:height 0.6s cubic-bezier(0.34,1.56,0.64,1) ${i*40}ms`;
+    container.appendChild(bar);
+    setTimeout(() => { bar.style.height = v + '%'; }, 100 + i * 40);
+  });
+
+  // Theme toggle for landing page
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('ef-theme', next);
+      btn.textContent = next === 'dark' ? '☀️' : '🌙';
+    });
+  }
+});
+</script>
+{% endblock %}

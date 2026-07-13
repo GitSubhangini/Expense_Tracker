@@ -1,0 +1,39 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments (Virtualenvs)
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Configuration (contains secrets)
+.env
+
+# Flask Instance folder (contains SQLite DB and runtime instance configs)
+instance/
+*.db
+*.db-journal
+
+# IDEs and editors
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS metadata
+.DS_Store
+.DS_Store?
+Thumbs.db
+ehthumbs.db
+
+# User uploads (avatars, etc.)
+app/static/uploads/*
+!app/static/uploads/.gitkeep

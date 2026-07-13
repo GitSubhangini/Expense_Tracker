@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found{% endblock %}
+
+{% block content %}
+<div style="min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+  <div style="font-size:80px;margin-bottom:16px;animation:fadeInUp 0.5s ease">🔍</div>
+  <h1 style="font-size:72px;font-weight:800;color:var(--accent);margin-bottom:8px">404</h1>
+  <h2 style="font-size:24px;font-weight:700;margin-bottom:12px">Page Not Found</h2>
+  <p class="text-secondary" style="max-width:360px;margin-bottom:28px">
+    The page you're looking for doesn't exist or has been moved.
+  </p>
+  <div class="d-flex gap-12">
+    <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">← Go Home</a>
+    <a href="javascript:history.back()" class="btn btn-secondary">Go Back</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block public_content %}
+{% if not current_user.is_authenticated %}
+<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--bg-primary)">
+  <div style="font-size:80px;margin-bottom:16px">🔍</div>
+  <h1 style="font-size:72px;font-weight:800;color:#6366f1;margin-bottom:8px;font-family:Inter,sans-serif">404</h1>
+  <h2 style="font-size:24px;font-weight:700;margin-bottom:12px;font-family:Inter,sans-serif;color:#f0f0f5">Page Not Found</h2>
+  <p style="color:#9090a8;max-width:360px;margin-bottom:28px;font-family:Inter,sans-serif">
+    The page you're looking for doesn't exist.
+  </p>
+  <a href="/" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;padding:10px 24px;border-radius:8px;font-family:Inter,sans-serif;font-weight:600;text-decoration:none">← Go Home</a>
+</div>
+{% endif %}
+{% endblock %}
